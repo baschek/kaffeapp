@@ -244,7 +244,8 @@ fun JarDetailSheet(inv: Inventory, jarId: String, onClose: () -> Unit, onBook: (
                 FactBox("Auftauen", "${germanNumber(jar["thawCount"] as Double)}×", Modifier.weight(1f))
                 FactBox("Wiedereinfrieren", "${germanNumber(jar["refreezeCount"] as Double)}×", Modifier.weight(1f))
             }
-            FactBox("Eingefroren", formatDateTime(jar["filledAt"] as? String), Modifier.fillMaxWidth())
+            if (size == "A" && status == "active") FactBox("Türchen geöffnet", formatDateTime(jar["openedAt"] as? String), Modifier.fillMaxWidth())
+            else FactBox("Eingefroren", formatDateTime(jar["filledAt"] as? String), Modifier.fillMaxWidth())
         }
         error?.let { ErrorText(it) }
         if (status == "frozen") {

@@ -49,7 +49,9 @@ export function JarDetail({ jar, state, events, onClose, onAppend }: { jar: JarS
           <div><dt>Größe</dt><dd>{SIZE_WORD[jar.size]}</dd></div>
           <div><dt>Auftauen</dt><dd>{jar.thawCount}×</dd></div>
           <div><dt>Wiedereinfrieren</dt><dd>{jar.refreezeCount}×</dd></div>
-          <div className="wide"><dt>Eingefroren</dt><dd>{jar.filledAt ? new Date(jar.filledAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</dd></div>
+          {jar.size === 'A' && jar.status === 'active'
+            ? <div className="wide"><dt>Türchen geöffnet</dt><dd>{jar.openedAt ? new Date(jar.openedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</dd></div>
+            : <div className="wide"><dt>Eingefroren</dt><dd>{jar.filledAt ? new Date(jar.filledAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</dd></div>}
         </dl></>}
       <div className="sheet-actions">
         {jar.status === 'frozen' && <button className="primary" onClick={open}>Glas öffnen</button>}
