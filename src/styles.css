@@ -321,6 +321,8 @@ button.tile:hover { filter: brightness(.97); }
 .s-frozen { background: var(--status-frozen-bg); color: var(--status-frozen-fg); border-color: var(--status-frozen-fg); }
 .s-active { background: var(--status-active-bg); color: var(--status-active-fg); border-color: var(--status-active-fg); }
 .s-clean { background: var(--status-clean-bg); color: var(--status-clean-fg); border-color: var(--status-clean-fg); }
+/* Adventskalender: Türchen noch zu (voll, Inhalt unbekannt). */
+.s-sealed { background: var(--status-active-bg); color: var(--status-active-fg); border-color: var(--status-active-fg); border-style: double; border-width: 3px; }
 
 /* Glas-Stile */
 .ts-ruhig.s-frozen { border-color: transparent; }

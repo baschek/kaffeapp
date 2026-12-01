@@ -114,15 +114,15 @@ fun Dashboard(inv: Inventory, onAdd: () -> Unit, onAllocate: () -> Unit, onJar: 
 fun JarMatrix(inv: Inventory, selected: String?, onSelect: (String) -> Unit) {
     PageHeading("S01 bis L12", "Gläser", "Ein Tipp zeigt Inhalt, Herkunft und die nächsten möglichen Aktionen.")
     Legend()
-    for (size in listOf("S", "M", "L")) {
+    for (size in listOf("A", "S", "M", "L").filter { s -> inv.state.allJars().any { it["size"] == s } }) {
         Panel(Modifier.padding(bottom = Kaffee.spacing.gap)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(Kaffee.spacing.radiusMd)).background(Kaffee.colors.ink), contentAlignment = Alignment.Center) {
                     Text(size, style = Kaffee.type.title, color = Kaffee.colors.surface200)
                 }
                 Column(Modifier.padding(start = 10.dp)) {
-                    Text(when (size) { "S" -> "Einzelportionen"; "M" -> "Mehrportionen"; else -> "Großgläser" }, style = Kaffee.type.bodyStrong, color = Kaffee.colors.ink)
-                    Text(when (size) { "S" -> "53 ml · 48 Gläser"; "M" -> "212 ml · 36 Gläser"; else -> "555 ml · 12 Gläser" }, style = Kaffee.type.small, color = Kaffee.colors.inkMuted)
+                    Text(when (size) { "A" -> "Adventskalender"; "S" -> "Einzelportionen"; "M" -> "Mehrportionen"; else -> "Großgläser" }, style = Kaffee.type.bodyStrong, color = Kaffee.colors.ink)
+                    Text(when (size) { "A" -> "je Türchen eine Dose · Inhalt ab dem Tag sichtbar"; "S" -> "53 ml · 48 Gläser"; "M" -> "212 ml · 36 Gläser"; else -> "555 ml · 12 Gläser" }, style = Kaffee.type.small, color = Kaffee.colors.inkMuted)
                 }
             }
             TileGrid(inv, inv.state.allJars().filter { it["size"] == size }, selected, columns = 4, onSelect)
@@ -244,7 +244,7 @@ private fun LotTree(inv: Inventory, lot: Obj, onJar: (String) -> Unit) {
             .border(1.dp, c.line, RoundedCornerShape(Kaffee.spacing.radiusMd)).padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text("GLÄSER", style = Kaffee.type.eyebrow.copy(letterSpacing = 1.sp), color = c.inkMuted)
             if (jars.isEmpty()) Text("Noch keine Gläser.", style = Kaffee.type.small, color = c.inkMuted)
-            listOf("S", "M", "L").forEach { size ->
+            listOf("A", "S", "M", "L").forEach { size ->
                 val list = jars.filter { it["size"] == size }
                 if (list.isNotEmpty()) {
                     Text("$size · ${list.size} ${if (list.size == 1) "Glas" else "Gläser"}", style = Kaffee.type.label, color = c.ink, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
@@ -274,6 +274,7 @@ val EVENT_LABEL = mapOf(
     "JAR_CLEANED" to "Glas gereinigt", "CATEGORY_CHANGED" to "Kategorie geändert", "CATEGORY_DEFINED" to "Kategorie angelegt",
     "SETTINGS_CHANGED" to "Einstellung geändert", "ARCHIVED" to "Archiviert", "RULE_OVERRIDE" to "Regelabweichung",
     "MEASUREMENT_ADJUSTMENT" to "Messkorrektur", "CORRECTION" to "Fehler-Gegenbuchung",
+    "ADVENT_CALENDAR_ADDED" to "Adventskalender angelegt", "ADVENT_DOOR_OPENED" to "Türchen geöffnet", "JAR_FROZEN" to "Glas eingefroren",
 )
 
 @Composable

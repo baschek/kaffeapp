@@ -4,7 +4,9 @@ import { portionCapacity } from '../domain/defaults'
 import type { TileStyle } from './theme'
 
 export type Status = JarState['status']
-export const STATUS_WORD: Record<Status, string> = { free: 'Frei', planned: 'Geplant', frozen: 'Tiefgekühlt', active: 'Aktiv', cleaning: 'Zu reinigen' }
+export const STATUS_WORD: Record<Status, string> = { free: 'Frei', planned: 'Geplant', frozen: 'Tiefgekühlt', active: 'Aktiv', cleaning: 'Zu reinigen', sealed: 'Verschlossen' }
+/** Türchen-Nummer eines Adventsglases (A05 → 5). */
+export const doorOf = (jar: JarState) => Number(jar.id.slice(1))
 /** Anzeigeklasse je Status: planned wird wie frei dargestellt, cleaning heißt im Design „clean“. */
 const cls = (status: Status) => status === 'cleaning' ? 'clean' : status === 'planned' ? 'free' : status
 
@@ -15,6 +17,7 @@ export function fillRatio(jar: JarState, state: InventoryState): number {
   if (jar.grams <= 0 || (jar.status !== 'frozen' && jar.status !== 'active')) return 0
   const lot = jar.lotId ? state.lots[jar.lotId] : undefined
   if (!lot) return 1
+  if (jar.size === 'A') return Math.max(0.08, Math.min(1, jar.grams / (lot.initialGrams || jar.grams)))
   const capacity = portionCapacity(jar.size, lot.brewMethod) * (lot.baseGrams + lot.allowanceGrams)
   return capacity > 0 ? Math.max(0.08, Math.min(1, jar.grams / capacity)) : 1
 }
@@ -28,17 +31,19 @@ export function JarIcon({ status, fill = 0, className = 'jar', style }: { status
   return <svg className={className} style={style} viewBox="0 0 20 24" aria-hidden="true">
     {lid}
     <path d="M4 5h12v14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray={k === 'free' ? '3 2.4' : undefined} />
+    {k === 'sealed' && <path d="M10 5v17M4 12h12" stroke="currentColor" strokeWidth="1.6" />}
     {fill > 0 && <rect x="5" y={(21 - 15 * fill).toFixed(1)} width="10" height={(15 * fill).toFixed(1)} rx="1.5" fill="currentColor" opacity=".45" />}
   </svg>
 }
 
 export function JarTile({ jar, state, tileStyle, selected, onClick }: { jar: JarState; state: InventoryState; tileStyle: TileStyle; selected?: boolean; onClick?: () => void }) {
   const k = cls(jar.status)
-  const word = jar.status === 'cleaning' ? 'leer' : jar.grams > 0 ? fmtGrams(jar.grams) : 'frei'
-  const label = `Glas ${jar.id}, ${STATUS_WORD[jar.status]}${jar.grams > 0 ? `, ${fmtGrams(jar.grams)}` : ''}`
+  const word = jar.status === 'sealed' ? 'zu' : jar.status === 'cleaning' ? 'leer' : jar.grams > 0 ? fmtGrams(jar.grams) : jar.size === 'A' ? 'leer' : 'frei'
+  const name = jar.size === 'A' ? `Türchen ${doorOf(jar)}` : `Glas ${jar.id}`
+  const label = `${name}, ${STATUS_WORD[jar.status]}${jar.grams > 0 && jar.status !== 'sealed' ? `, ${fmtGrams(jar.grams)}` : ''}`
   return <button type="button" aria-label={label} className={`tile s-${k} ts-${tileStyle}${selected ? ' selected' : ''}`} onClick={onClick}>
     <JarIcon status={jar.status} fill={tileStyle === 'fuellstand' ? fillRatio(jar, state) : 0} />
-    <b>{jar.id}</b><small>{word}</small>
+    <b>{jar.size === 'A' ? doorOf(jar) : jar.id}</b><small>{word}</small>
   </button>
 }
 

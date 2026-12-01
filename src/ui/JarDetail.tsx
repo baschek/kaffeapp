@@ -5,10 +5,10 @@ import { round } from '../domain/reducer'
 import { maxKeepPortions, transferDraft, type TransferDraft } from '../domain/transfer'
 import type { CoffeeLot, InventoryEvent, InventoryState, JarSize, JarState } from '../types'
 import { EVENT_LABEL, methodWord } from './common'
-import { StatusBadge, STATUS_WORD, fmtGrams } from './JarTile'
+import { StatusBadge, STATUS_WORD, doorOf, fmtGrams } from './JarTile'
 
 type Append = (events: InventoryEvent[], label?: string) => void
-const SIZE_WORD: Record<JarSize, string> = { S: 'Klein', M: 'Mittel', L: 'Groß' }
+const SIZE_WORD: Record<JarSize, string> = { S: 'Klein', M: 'Mittel', L: 'Groß', A: 'Adventsdose' }
 const clampStep = (value: number, max: number) => Math.max(0.1, Math.min(max, round(value)))
 
 export function JarDetail({ jar, state, events, onClose, onAppend }: { jar: JarState; state: InventoryState; events: InventoryEvent[]; onClose: () => void; onAppend: Append }) {
@@ -23,6 +23,7 @@ export function JarDetail({ jar, state, events, onClose, onAppend }: { jar: JarS
   const related = events.filter(event => event.resourceIds.includes(jar.id)).sort((a, b) => b.effectiveAt.localeCompare(a.effectiveAt))
   const book = (list: InventoryEvent[], label: string) => { onAppend(list, label); onClose() }
   const clean = () => book([createEvent('JAR_CLEANED', { jarId: jar.id }, [jar.id])], `${jar.id} gereinigt, wieder frei`)
+  const freeze = () => book([createEvent('JAR_FROZEN', { jarId: jar.id, frozenAt: new Date().toISOString() }, [jar.id, jar.lotId!])], `${jar.id} eingefroren`)
   const open = () => book([createEvent('JAR_OPENED', { jarId: jar.id, openedAt: new Date().toISOString() }, [jar.id, jar.lotId!])], `${jar.id} geöffnet, jetzt aktiv`)
   const consume = (amount: number, label?: string) => {
     if (!(amount > 0 && amount <= jar.grams + 0.001)) return
@@ -35,7 +36,7 @@ export function JarDetail({ jar, state, events, onClose, onAppend }: { jar: JarS
   return <div className="sheet-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
     <aside className="sheet" role="dialog" aria-modal="true" aria-labelledby="jar-title">
       <div className="sheet-head">
-        <div><p className="eyebrow">{jar.size}-Glas · {STATUS_WORD[jar.status]}</p><h2 id="jar-title">{lot ? `${jar.id} · ${lot.name}` : jar.id}</h2></div>
+        <div><p className="eyebrow">{jar.size === 'A' ? `Adventskalender · Türchen ${doorOf(jar)}` : `${jar.size}-Glas`} · {STATUS_WORD[jar.status]}</p><h2 id="jar-title">{lot ? `${jar.id} · ${lot.name}` : jar.id}</h2></div>
         <button className="close-button" onClick={onClose} aria-label="Schließen">×</button>
       </div>
       <StatusBadge status={jar.status} />
@@ -63,6 +64,8 @@ export function JarDetail({ jar, state, events, onClose, onAppend }: { jar: JarS
           <button className="accent" disabled={!canBook} onClick={() => consume(grams)}>Verbrauch buchen</button>
           <button className="secondary" onClick={() => consume(jar.grams, `${jar.id}: Rest verbraucht, zu reinigen`)}>Rest vollständig verbrauchen</button>
         </>}
+        {jar.status === 'sealed' && <p className="hint">Türchen {doorOf(jar)} ist noch zu ({fmtGrams(jar.grams)}). Am {doorOf(jar)}. Dezember legt TESS den Kaffee des Tages an; danach gilt die Dose als offen.</p>}
+        {jar.status === 'active' && jar.size === 'A' && <button className="secondary" onClick={freeze}>Einfrieren</button>}
         {jar.status === 'cleaning' && <button className="primary" onClick={clean}>Als gereinigt markieren</button>}
         {jar.status === 'free' && <p className="hint">Dieses Glas ist frei. Es wird beim Aufteilen einer Packung befüllt.</p>}
         {canTransfer && !transfer && <button className="secondary" onClick={() => setTransfer(true)}>Umfüllen</button>}

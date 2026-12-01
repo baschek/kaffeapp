@@ -68,7 +68,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-val STATUS_LABEL = mapOf("free" to "Frei", "planned" to "Geplant", "frozen" to "Tiefgekühlt", "active" to "Aktiv", "cleaning" to "Zu reinigen")
+val STATUS_LABEL = mapOf("free" to "Frei", "planned" to "Geplant", "frozen" to "Tiefgekühlt", "active" to "Aktiv", "cleaning" to "Zu reinigen", "sealed" to "Verschlossen")
 val PROFILE_LABEL = mapOf("A" to "A · M und S", "B" to "B · L und M", "DIRECT_S" to "Direkt in S", "MANUAL" to "Manuell")
 
 fun grams(value: Double): String = "${germanNumber(value)} g"
@@ -165,6 +165,7 @@ fun statusSkin(status: String): StatusSkin {
         "frozen" -> StatusSkin(c.frozenBg, c.frozenFg, "Tiefgekühlt")
         "active" -> StatusSkin(c.activeBg, c.activeFg, "Aktiv")
         "cleaning" -> StatusSkin(c.cleanBg, c.cleanFg, "Zu reinigen")
+        "sealed" -> StatusSkin(c.activeBg, c.activeFg, "Verschlossen")
         else -> StatusSkin(c.freeBg, c.freeFg, if (status == "planned") "Geplant" else "Frei")
     }
 }
@@ -192,8 +193,10 @@ private fun tileBorder(status: String, style: TileStyle): Triple<BorderKind, Col
         "frozen" -> Triple(BorderKind.NONE, Color.Transparent, 0.dp)
         "active" -> Triple(BorderKind.SOLID, skin.fg, 2.dp)
         "cleaning" -> Triple(BorderKind.DOTTED, skin.fg, 1.5.dp)
+        "sealed" -> Triple(BorderKind.SOLID, skin.fg, 3.dp)
         else -> Triple(BorderKind.DASHED, skin.fg, 1.5.dp)
     } else when (status) {
+        "sealed" -> Triple(BorderKind.SOLID, skin.fg, 3.dp)
         "free", "planned" -> Triple(BorderKind.DASHED, c.inkMuted, 1.5.dp)
         else -> Triple(BorderKind.SOLID, c.line, 1.5.dp)
     }

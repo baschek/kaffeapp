@@ -17,13 +17,17 @@ export const DEFAULT_SETTINGS: AppSettings = {
   categories: BUILT_IN_CATEGORIES,
 }
 
+export const NEVER_FREED = '1970-01-01T00:00:00.000Z'
+export const MAX_ADVENT_DOORS = 24
+export const adventJarId = (door: number) => `A${String(door).padStart(2, '0')}`
+
 const jarRange = (size: JarSize, count: number): JarState[] =>
   Array.from({ length: count }, (_, index) => ({
     id: `${size}${String(index + 1).padStart(2, '0')}`,
     size,
     status: 'free',
     grams: 0,
-    lastFreedAt: '1970-01-01T00:00:00.000Z',
+    lastFreedAt: NEVER_FREED,
     thawCount: 0,
     refreezeCount: 0,
   }))

@@ -1,4 +1,4 @@
-import { createJars } from './defaults'
+import { adventJarId, createJars, MAX_ADVENT_DOORS, NEVER_FREED } from './defaults'
 import type { CoffeeLot, CoffeePackage, InventoryDocument, InventoryEvent, InventoryState, JarState } from '../types'
 
 interface FillData { lotId: string; fills: Array<{ jarId: string; grams: number; frozenAt: string }>; unallocatedGrams: number }
@@ -154,6 +154,40 @@ function applyEvent(state: InventoryState, event: InventoryEvent) {
       return
     }
     case 'CORRECTION': return
+    case 'ADVENT_CALENDAR_ADDED': {
+      // Legt die Türchen A01..A<doors> als verschlossene, volle Gläser an (Inhalt erst beim Öffnen bekannt).
+      const { calendarId, doors, gramsPerDoor } = event.data as { calendarId: string; doors: number; gramsPerDoor: number }
+      if (!calendarId || !Number.isInteger(doors) || doors < 1 || doors > MAX_ADVENT_DOORS || !(gramsPerDoor > 0)) throw new Error('Ungültiger Adventskalender')
+      const ids = Array.from({ length: doors }, (_, index) => adventJarId(index + 1))
+      for (const jarId of ids) {
+        const jar = state.jars[jarId]
+        if (jar && jar.status !== 'free') throw new Error(`${jarId} ist noch belegt`)
+      }
+      for (const jarId of ids) {
+        state.jars[jarId] = { id: jarId, size: 'A', status: 'sealed', grams: round(gramsPerDoor), lastFreedAt: state.jars[jarId]?.lastFreedAt || NEVER_FREED, thawCount: 0, refreezeCount: 0, calendarId }
+      }
+      return
+    }
+    case 'ADVENT_DOOR_OPENED': {
+      // Das Türchen wird aufgedeckt: die Charge mit dem Tageskaffee wandert ins Glas, das gilt sofort als offen.
+      const { jarId, lotId, openedAt } = event.data as { jarId: string; lotId: string; openedAt: string }
+      const jar = state.jars[jarId]
+      if (!jar || jar.status !== 'sealed') throw new Error(`${jarId} ist kein verschlossenes Türchen`)
+      const lot = state.lots[lotId]
+      if (!lot) throw new Error('Charge nicht gefunden')
+      Object.assign(jar, { status: 'active', lotId, grams: round(lot.initialGrams), filledAt: openedAt, openedAt, thawCount: 0, refreezeCount: 0 })
+      lot.unallocatedGrams = 0
+      return
+    }
+    case 'JAR_FROZEN': {
+      // Ein offenes Glas wieder einfrieren; war es schon einmal aufgetaut, zählt das als Wiedereinfrierung.
+      const { jarId, frozenAt } = event.data as { jarId: string; frozenAt: string }
+      const jar = state.jars[jarId]
+      if (!jar || jar.status !== 'active' || !jar.lotId) throw new Error(`${jarId} ist nicht aktiv belegt`)
+      jar.status = 'frozen'; jar.openedAt = undefined; jar.filledAt = frozenAt
+      if (jar.thawCount > 0) jar.refreezeCount += 1
+      return
+    }
   }
 }
 
