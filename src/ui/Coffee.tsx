@@ -34,7 +34,7 @@ function LotTree({ lot, state, categories, onJar }: { lot: CoffeeLot; state: Inv
     <div className="tree-node"><small>Teilcharge</small><b>{num(lot.initialGrams)} g {methodWord(lot.brewMethod)}</b><span>{lot.beanState === 'whole' ? 'Ganze Bohne' : 'Gemahlen'} · {categoryName(categories, lot.categoryId)} · {num(portionOf(lot))} g je Portion</span></div>
     <div className="tree-line" />
     <div className="tree-jars"><small>Gläser</small>
-      {(['S', 'M', 'L'] as JarSize[]).map(size => {
+      {(['A', 'S', 'M', 'L'] as JarSize[]).map(size => {
         const list = jars.filter(j => j.size === size)
         return list.length ? <div key={size}><div className="tree-size">{size} · {list.length} {list.length === 1 ? 'Glas' : 'Gläser'}</div>
           <div className="tile-grid compact">{list.map(jar => <JarTile key={jar.id} jar={jar} state={state} tileStyle={tileStyle} onClick={() => onJar(jar.id)} />)}</div></div> : null

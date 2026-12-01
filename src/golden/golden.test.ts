@@ -3,7 +3,7 @@
 // Aufruf: GOLDEN_OUT=<datei> npx vitest run src/golden/golden.test.ts
 // Die TypeScript-Logik in src/domain ist die Referenz; die Fälle sind synthetisch (keine echten Daten).
 import { writeFileSync } from 'node:fs'
-import { it } from 'vitest'
+import { expect, it } from 'vitest'
 import { createEmptyDocument, effectiveSettings } from '../domain/defaults'
 import { planAllocation } from '../domain/planner'
 import { transferDraft as domainTransferDraft } from '../domain/transfer'
@@ -126,6 +126,56 @@ function janitor(doc: InventoryDocument, transfers: unknown[]) {
   }
 }
 
+// Adventskalender: 24 verschlossene Türchen, Aufdecken, Verbrauch, Einfrieren, Umfüllen und absichtliche Fehlbuchungen.
+function adventScenario() {
+  const doc = createEmptyDocument('2026-11-30T08:00:00.000Z')
+  const transfers: unknown[] = []
+  const calendar = { calendarId: 'advent_19grams_2026', name: '19grams Adventskalender 2026', year: 2026, doors: 24, gramsPerDoor: 50 }
+  doc.events.push(ev('ADVENT_CALENDAR_ADDED', calendar, ['advent_19grams_2026']))
+  const door = (day: number, grams = 50) => {
+    const pid = id('package'); const at = tick()
+    const pkg: CoffeePackage = { id: pid, name: `Türchen ${day}`, nominalGrams: grams, availableGrams: grams, roastDate: { precision: 'unknown' }, purchaseDate: { value: '2026-11-20', precision: 'exact' }, location: 'pantry', archived: false }
+    const lot: CoffeeLot = { id: id('lot'), packageId: pid, name: pkg.name, brewMethod: 'filter', beanState: 'whole', categoryId: 'premium-whole', ruleProfile: 'A', baseGrams: 15, allowanceGrams: 0.1, initialGrams: grams, unallocatedGrams: grams, thawCount: 0, refreezeCount: 0, archived: false }
+    const jarId = `A${String(day).padStart(2, '0')}`
+    doc.events.push(ev('PACKAGE_CREATED', { package: pkg }, [pid], { effectiveAt: at }))
+    doc.events.push(ev('LOT_CREATED', { lot }, [pid, lot.id], { effectiveAt: at }))
+    doc.events.push(ev('ADVENT_DOOR_OPENED', { jarId, lotId: lot.id, openedAt: at }, [jarId, lot.id, pid], { effectiveAt: at }))
+    return { jarId, lot }
+  }
+  const one = door(1); const two = door(2, 48.5); const three = door(3)
+  doc.events.push(ev('CONSUMED', { jarId: one.jarId, grams: 15.1 }, [one.jarId, one.lot.id]))
+  doc.events.push(ev('JAR_FROZEN', { jarId: one.jarId, frozenAt: tick() }, [one.jarId, one.lot.id]))
+  doc.events.push(ev('JAR_OPENED', { jarId: one.jarId, openedAt: tick() }, [one.jarId, one.lot.id]))
+  doc.events.push(ev('JAR_FROZEN', { jarId: one.jarId, frozenAt: tick() }, [one.jarId, one.lot.id]))
+  doc.events.push(ev('CONSUMED', { jarId: two.jarId, grams: 48.5 }, [two.jarId, two.lot.id]))
+  doc.events.push(ev('JAR_CLEANED', { jarId: two.jarId }, [two.jarId]))
+  const state = reduceInventory(doc)
+  const draft = transferDraft(state, three.jarId, false)
+  transfers.push({ eventCount: doc.events.length, jarId: three.jarId, consumeFirst: false, draft: structuredClone(draft) })
+  doc.events.push(ev('TRANSFER_COMMITTED', { sourceJarId: three.jarId, targets: draft.targets, consumedGrams: draft.consumed }, [three.jarId, three.lot.id, ...draft.targets.map(t => t.jarId)], { warnings: draft.warnings }))
+  // Fehlbuchungen: Türchen doppelt öffnen, verschlossenes Glas einfrieren/verbrauchen, Kalender trotz belegter Türchen.
+  const lotFour = door(4)
+  doc.events.push(ev('ADVENT_DOOR_OPENED', { jarId: lotFour.jarId, lotId: lotFour.lot.id, openedAt: tick() }, [lotFour.jarId]))
+  doc.events.push(ev('JAR_FROZEN', { jarId: 'A10', frozenAt: tick() }, ['A10']))
+  doc.events.push(ev('CONSUMED', { jarId: 'A11', grams: 5 }, ['A11']))
+  doc.events.push(ev('ADVENT_DOOR_OPENED', { jarId: 'A12', lotId: 'lot_missing', openedAt: tick() }, ['A12']))
+  doc.events.push(ev('ADVENT_DOOR_OPENED', { jarId: 'S01', lotId: one.lot.id, openedAt: tick() }, ['S01']))
+  doc.events.push(ev('ADVENT_CALENDAR_ADDED', { ...calendar, calendarId: 'advent_zweiter' }, ['advent_zweiter']))
+  doc.events.push(ev('ADVENT_CALENDAR_ADDED', { ...calendar, calendarId: 'advent_kaputt', doors: 30 }, ['advent_kaputt']))
+  return { name: 'advent', document: doc, settings: effectiveSettings(doc), expected: serialState(reduceInventory(doc)), plans: [], transfers }
+}
+
+it('Adventsszenario ergibt die erwarteten Glaszustände', () => {
+  const scenario = adventScenario()
+  const jars = scenario.expected.jars as Record<string, { status: string; grams: number; refreezeCount: number; thawCount: number }>
+  expect(Object.keys(jars).filter(key => key.startsWith('A'))).toHaveLength(24)
+  expect(jars.A01).toMatchObject({ status: 'frozen', grams: 34.9, thawCount: 1, refreezeCount: 1 })
+  expect(jars.A02.status).toBe('free')
+  expect(jars.A04.status).toBe('active')
+  expect(jars.A05.status).toBe('sealed')
+  expect(scenario.expected.warnings).toHaveLength(7)
+})
+
 it.skipIf(!process.env.GOLDEN_OUT)('schreibt Golden-Fälle', () => {
   const scenarios = []
   for (let s = 0; s < 16; s++) {
@@ -144,6 +194,7 @@ it.skipIf(!process.env.GOLDEN_OUT)('schreibt Golden-Fälle', () => {
     if (s % 5 === 0) doc.events.sort(() => rnd() - 0.5)
     scenarios.push({ name: `szenario-${s}`, document: doc, settings: effectiveSettings(doc), expected: serialState(reduceInventory(doc)), plans, transfers })
   }
+  scenarios.push(adventScenario())
   const planner = []
   const base = reduceInventory(createEmptyDocument())
   for (const grams of [5, 15.1, 18.2, 46, 60.4, 110, 163.8, 211, 250, 435, 500, 1000, 2000])

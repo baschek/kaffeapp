@@ -79,6 +79,10 @@ object Actions {
 
     fun portionOf(lot: Obj): Double = jsRound(lot.d("baseGrams") + lot.d("allowanceGrams"))
 
+    /** Ein offenes Glas (z. B. die Dose eines Adventstürchens) wieder einfrieren. */
+    fun freezeJar(jar: Obj): List<Obj> =
+        listOf(createEvent("JAR_FROZEN", obj("jarId" to jar["id"], "frozenAt" to isoNow()), listOf(jar.s("id"), jar.s("lotId"))))
+
     fun clean(jar: Obj): List<Obj> = listOf(createEvent("JAR_CLEANED", obj("jarId" to jar["id"]), listOf(jar.s("id"))))
 
     /** commit of TransferAction; a reason is required when the draft has warnings. */

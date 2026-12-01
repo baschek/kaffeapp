@@ -16,7 +16,12 @@ val EVENT_TYPES = setOf(
     "PACKAGE_CREATED", "PACKAGE_FROZEN", "PACKAGE_OPENED", "LOT_CREATED", "LOT_GROUND", "ALLOCATION_COMMITTED",
     "JAR_OPENED", "TRANSFER_COMMITTED", "CONSUMED", "JAR_CLEANED", "CATEGORY_CHANGED", "CATEGORY_DEFINED",
     "SETTINGS_CHANGED", "ARCHIVED", "RULE_OVERRIDE", "MEASUREMENT_ADJUSTMENT", "CORRECTION",
+    "ADVENT_CALENDAR_ADDED", "ADVENT_DOOR_OPENED", "JAR_FROZEN",
 )
+const val MAX_ADVENT_DOORS = 24
+
+/** Adventsglas eines Türchens (A01 bis A24); es entsteht erst mit ADVENT_CALENDAR_ADDED. */
+fun adventJarId(door: Int): String = "A" + door.toString().padStart(2, '0')
 
 fun builtInCategories(): MutableList<Any?> = mutableListOf(
     obj("id" to "premium-whole", "name" to "Hochwertig / wichtig · ganze Bohne", "ruleProfile" to "A", "builtIn" to true),
@@ -208,6 +213,39 @@ fun applyEvent(state: InventoryState, event: Obj) {
         "MEASUREMENT_ADJUSTMENT" -> {
             val lot = lotOf(state, data["lotId"])
             lot["unallocatedGrams"] = jsRound(lot.d("unallocatedGrams") + data.d("deltaGrams"))
+        }
+        "ADVENT_CALENDAR_ADDED" -> {
+            val calendarId = data["calendarId"] as? String
+            val doors = data.dOrNull("doors")
+            val grams = data.dOrNull("gramsPerDoor")
+            if (calendarId.isNullOrEmpty() || doors == null || doors != floor(doors) || doors < 1 || doors > MAX_ADVENT_DOORS ||
+                grams == null || !(grams > 0)) throw DomainError("Ungültiger Adventskalender")
+            val ids = (1..doors.toInt()).map { adventJarId(it) }
+            for (id in ids) {
+                val jar = jars[id] as? Obj
+                if (jar != null && jar["status"] != "free") throw DomainError("$id ist noch belegt")
+            }
+            for (id in ids) {
+                val freed = ((jars[id] as? Obj)?.get("lastFreedAt") as? String)?.takeIf { it.isNotEmpty() } ?: NEVER_FREED
+                jars[id] = obj("id" to id, "size" to "A", "status" to "sealed", "grams" to jsRound(grams), "lastFreedAt" to freed,
+                    "thawCount" to 0.0, "refreezeCount" to 0.0, "calendarId" to calendarId)
+            }
+        }
+        "ADVENT_DOOR_OPENED" -> {
+            val jar = state.jar(data.s("jarId"))
+            if (jar == null || jar["status"] != "sealed") throw DomainError("${data.s("jarId")} ist kein verschlossenes Türchen")
+            val lot = lotOf(state, data["lotId"])
+            jar.assign("status" to "active", "lotId" to data["lotId"], "grams" to jsRound(lot.d("initialGrams")),
+                "filledAt" to data["openedAt"], "openedAt" to data["openedAt"], "thawCount" to 0.0, "refreezeCount" to 0.0)
+            lot["unallocatedGrams"] = 0.0
+        }
+        "JAR_FROZEN" -> {
+            val jar = state.jar(data.s("jarId"))
+            if (jar == null || jar["status"] != "active" || (jar["lotId"] as? String).isNullOrEmpty()) {
+                throw DomainError("${data.s("jarId")} ist nicht aktiv belegt")
+            }
+            jar["status"] = "frozen"; jar.remove("openedAt"); jar.assign("filledAt" to data["frozenAt"])
+            if (jar.d("thawCount") > 0) jar["refreezeCount"] = jar.d("refreezeCount") + 1
         }
         // CATEGORY_DEFINED, SETTINGS_CHANGED, CORRECTION and unknown types change no stock.
     }

@@ -3,8 +3,10 @@ export type BeanState = 'whole' | 'ground'
 export type DatePrecision = 'exact' | 'approximate' | 'unknown'
 export type PackageLocation = 'pantry' | 'frozen'
 export type RuleProfile = 'A' | 'B' | 'DIRECT_S' | 'MANUAL'
-export type JarSize = 'S' | 'M' | 'L'
-export type JarStatus = 'free' | 'planned' | 'frozen' | 'active' | 'cleaning'
+/** A = Adventskalender-Türchen (A01 bis A24), entstehen erst mit ADVENT_CALENDAR_ADDED. */
+export type JarSize = 'S' | 'M' | 'L' | 'A'
+/** sealed: Türchen noch zu, voll, Inhalt unbekannt. */
+export type JarStatus = 'free' | 'planned' | 'frozen' | 'active' | 'cleaning' | 'sealed'
 
 export interface FlexibleDate {
   value?: string
@@ -70,6 +72,8 @@ export interface JarState {
   lastFreedAt: string
   thawCount: number
   refreezeCount: number
+  /** Nur Adventsgläser: Kennung des Kalenders aus ADVENT_CALENDAR_ADDED. */
+  calendarId?: string
 }
 
 export type EventType =
@@ -90,6 +94,9 @@ export type EventType =
   | 'RULE_OVERRIDE'
   | 'MEASUREMENT_ADJUSTMENT'
   | 'CORRECTION'
+  | 'ADVENT_CALENDAR_ADDED'
+  | 'ADVENT_DOOR_OPENED'
+  | 'JAR_FROZEN'
 
 export interface InventoryEvent<T = Record<string, unknown>> {
   id: string

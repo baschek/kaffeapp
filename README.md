@@ -51,6 +51,10 @@ Nach einem Push auf `main` oder `master` baut die enthaltene GitHub-Action die A
 
 Das Journal enthält Einstellungen und unveränderliche Ereignisse; der aktuelle Bestand wird daraus abgeleitet (dieselben Regeln rechnet TESS in Python nach, geprüft mit Golden-Fällen aus `src/golden/golden.test.ts`). Fehler werden durch eine begründete Gegenbuchung korrigiert; es gibt keine harten Löschungen. Im Notfallmodus entstehen vor Änderungen höchstens einmal täglich datierte Drive-Sicherungen; im TESS-Modus sichert der Pi.
 
+## Adventskalender
+
+Der 19grams-Adventskalender 2026 (Filter, ganze Bohne, 50-g-Dosen) steht als eigenes Feld „Adventskalender“ in der Gläser-Ansicht: 24 Türchen A01 bis A24, anfangs alle voll und verschlossen, der Inhalt unbekannt. Am jeweiligen Tag liest TESS auf dem Pi die Tagesseite und deckt das Türchen auf: Dabei entstehen eine neue Packung und eine Charge mit dem Tageskaffee, und die Dose gilt als offen. Verbrauch wird gebucht wie bei jedem Glas. Mit „Einfrieren“ kommt der Rest wieder in den Tiefkühler, später taut „Glas öffnen“ ihn wieder auf. Ereignisse: `ADVENT_CALENDAR_ADDED` (Türchen anlegen), `ADVENT_DOOR_OPENED` (aufdecken), `JAR_FROZEN` (offenes Glas einfrieren; nach vorherigem Auftauen zählt das als Wiedereinfrierung). Die Planung und das Umfüllen beim Aufteilen nutzen die Adventsgläser nie.
+
 ## Verteilungsregeln
 
 - Kategorie A nutzt vorrangig M-Gläser, behält aber immer mindestens eine S-Portion derselben Charge.

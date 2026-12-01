@@ -228,7 +228,7 @@ fun JarDetailSheet(inv: Inventory, jarId: String, onClose: () -> Unit, onBook: (
         try { onBook(block(), label) } catch (e: DomainError) { error = e.message }
     }
 
-    Sheet(if (lot != null) "$jarId · ${lot["name"]}" else jarId, null, onClose, eyebrow = "$size-Glas · ${STATUS_LABEL[status]}") {
+    Sheet(if (lot != null) "$jarId · ${lot["name"]}" else jarId, null, onClose, eyebrow = "${if (size == "A") "Adventskalender · Türchen ${jarId.drop(1).toInt()}" else "$size-Glas"} · ${STATUS_LABEL[status]}") {
         Row { StatusBadge(status) }
         if (lot != null) {
             Text("${grams(jarGrams)} · ${if (lot["brewMethod"] == "espresso") "Espresso" else "Filter"} · ${formatPortions(jarGrams, portion(lot))}", style = Kaffee.type.body, color = c.inkMuted)
@@ -238,13 +238,14 @@ fun JarDetailSheet(inv: Inventory, jarId: String, onClose: () -> Unit, onBook: (
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FactBox("Zubereitung", if (lot["brewMethod"] == "espresso") "Espresso" else "Filter", Modifier.weight(1f))
-                FactBox("Größe", when (size) { "S" -> "Klein"; "M" -> "Mittel"; else -> "Groß" }, Modifier.weight(1f))
+                FactBox("Größe", when (size) { "S" -> "Klein"; "M" -> "Mittel"; "A" -> "Adventsdose"; else -> "Groß" }, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FactBox("Auftauen", "${germanNumber(jar["thawCount"] as Double)}×", Modifier.weight(1f))
                 FactBox("Wiedereinfrieren", "${germanNumber(jar["refreezeCount"] as Double)}×", Modifier.weight(1f))
             }
-            FactBox("Eingefroren", formatDateTime(jar["filledAt"] as? String), Modifier.fillMaxWidth())
+            if (size == "A" && status == "active") FactBox("Türchen geöffnet", formatDateTime(jar["openedAt"] as? String), Modifier.fillMaxWidth())
+            else FactBox("Eingefroren", formatDateTime(jar["filledAt"] as? String), Modifier.fillMaxWidth())
         }
         error?.let { ErrorText(it) }
         if (status == "frozen") {
@@ -271,6 +272,8 @@ fun JarDetailSheet(inv: Inventory, jarId: String, onClose: () -> Unit, onBook: (
                 SecondaryButton("Rest vollständig verbrauchen") { run("$jarId: Rest verbraucht, zu reinigen") { Actions.consume(jar, jarGrams) } }
             }
         }
+        if (status == "sealed") Text("Türchen ${jarId.drop(1).toInt()} ist noch zu (${grams(jarGrams)}). Am ${jarId.drop(1).toInt()}. Dezember legt TESS den Kaffee des Tages an; danach gilt die Dose als offen.", style = Kaffee.type.body, color = c.inkMuted)
+        if (status == "active" && size == "A" && lot != null) SecondaryButton("Einfrieren") { run("$jarId eingefroren") { Actions.freezeJar(jar) } }
         if (status == "cleaning") PrimaryButton("Als gereinigt markieren") { run("$jarId gereinigt, wieder frei") { Actions.clean(jar) } }
         if (status == "free") Text("Dieses Glas ist frei. Es wird beim Aufteilen einer Packung befüllt.", style = Kaffee.type.body, color = c.inkMuted)
         if (lot != null && (size == "L" || (size == "M" && lot["ruleProfile"] == "A")) && status in setOf("frozen", "active")) {

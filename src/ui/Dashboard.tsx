@@ -37,7 +37,7 @@ export function Dashboard({ state, onAdd, onAllocate, onJar, onJars }: Props) {
           const lot: CoffeeLot | undefined = jar.lotId ? state.lots[jar.lotId] : undefined
           return <button key={jar.id} className="crow" onClick={() => onJar(jar.id)}>
             {lot ? <MethodBadge method={lot.brewMethod} /> : <span className="method-badge" aria-hidden="true">?</span>}
-            <span><b>{jar.id}{lot ? ` · ${lot.name}` : ''}</b><small>{lot ? `${methodWord(lot.brewMethod)} · ` : ''}aufgetaut</small></span>
+            <span><b>{jar.id}{lot ? ` · ${lot.name}` : ''}</b><small>{lot ? `${methodWord(lot.brewMethod)} · ` : ''}{jar.size === 'A' ? 'Adventskalender' : 'aufgetaut'}</small></span>
             <span className="crow-end">{fmtGrams(jar.grams)}</span>
           </button>
         })}

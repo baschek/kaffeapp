@@ -86,12 +86,12 @@ export default function App() {
       name: 'read_inventory_summary', title: 'Kaffeebestand zusammenfassen',
       description: 'Liest den aktuellen Bestand an Packungen, Chargen und Gläsern, ohne Daten zu verändern.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, untrustedContentHint: false },
-      execute: () => ({ packages: Object.keys(state.packages).length, lots: Object.keys(state.lots).length, jars: Object.fromEntries(['free', 'frozen', 'active', 'cleaning'].map(status => [status, Object.values(state.jars).filter(jar => jar.status === status).length])), pendingChanges: envelope?.pendingEventIds.length || 0 }),
+      execute: () => ({ packages: Object.keys(state.packages).length, lots: Object.keys(state.lots).length, jars: Object.fromEntries(['free', 'frozen', 'active', 'cleaning', 'sealed'].map(status => [status, Object.values(state.jars).filter(jar => jar.status === status).length])), pendingChanges: envelope?.pendingEventIds.length || 0 }),
     })
     register({
       name: 'navigate_to_jar', title: 'Glas anzeigen',
       description: 'Öffnet die Detailansicht einer vorhandenen Glasnummer wie S15, M04 oder L12.',
-      inputSchema: { type: 'object', properties: { jarId: { type: 'string', pattern: '^[SML][0-9]{2}$' } }, required: ['jarId'], additionalProperties: false }, annotations: { readOnlyHint: true, untrustedContentHint: false },
+      inputSchema: { type: 'object', properties: { jarId: { type: 'string', pattern: '^[SMLA][0-9]{2}$' } }, required: ['jarId'], additionalProperties: false }, annotations: { readOnlyHint: true, untrustedContentHint: false },
       execute: input => { const id = String((input as { jarId?: string }).jarId || '').toUpperCase(); if (!state.jars[id]) throw new Error('Glasnummer nicht gefunden'); setView('jars'); setSelectedJar(id); return { jarId: id, status: state.jars[id].status, grams: state.jars[id].grams } },
     })
     register({

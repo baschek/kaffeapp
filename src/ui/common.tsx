@@ -44,5 +44,6 @@ export const EVENT_LABEL: Record<string, string> = {
   LOT_GROUND: 'Vorratsmahlung', ALLOCATION_COMMITTED: 'Gläser befüllt', JAR_OPENED: 'Glas geöffnet', TRANSFER_COMMITTED: 'Kaffee umgefüllt',
   CONSUMED: 'Kaffee verbraucht', JAR_CLEANED: 'Glas gereinigt', CATEGORY_CHANGED: 'Kategorie geändert', CATEGORY_DEFINED: 'Kategorie angelegt',
   SETTINGS_CHANGED: 'Einstellung geändert', ARCHIVED: 'Archiviert', RULE_OVERRIDE: 'Regelabweichung', MEASUREMENT_ADJUSTMENT: 'Messkorrektur',
-  CORRECTION: 'Fehler-Gegenbuchung',
+  CORRECTION: 'Fehler-Gegenbuchung', ADVENT_CALENDAR_ADDED: 'Adventskalender angelegt', ADVENT_DOOR_OPENED: 'Türchen geöffnet',
+  JAR_FROZEN: 'Glas eingefroren',
 }
